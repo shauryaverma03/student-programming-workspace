@@ -1,0 +1,21 @@
+# Local credentials and configuration
+.env
+*.pem
+*.key
+.venv/
+ansible/inventory.ini
+terraform/*.tfvars
+terraform/*.tfvars.json
+
+# Terraform generated files; commit .terraform.lock.hcl
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+
+# Local verification artifacts
+__pycache__/
+*.pyc
+.DS_Store
+

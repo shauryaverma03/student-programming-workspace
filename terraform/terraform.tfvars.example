@@ -1,0 +1,13 @@
+# Replace all EXAMPLE values before running Terraform.
+# The subnet and key pair must exist in this same region.
+aws_region       = "us-east-1"
+subnet_id        = "subnet-EXAMPLE"
+key_pair_name    = "EXAMPLE-existing-key-name"
+allowed_ssh_cidr = "YOUR_PUBLIC_IPV4/32"
+
+project_name  = "student-programming-workspace"
+instance_type = "t3.micro"
+
+# Optional: pin the Canonical Ubuntu 24.04 x86_64 AMI after your first deployment.
+# ubuntu_ami_id = "ami-0123456789abcdef0"
+

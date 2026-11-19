@@ -1,0 +1,10 @@
+---
+- name: Verify the student programming workspace without modifying it
+  hosts: workspace
+  gather_facts: false
+  vars:
+    workspace_dir: /home/ubuntu/student-workspace
+  tasks:
+    - name: Run the workspace checks
+      ansible.builtin.import_tasks: tasks/verify.yml
+

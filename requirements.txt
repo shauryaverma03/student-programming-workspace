@@ -1,0 +1,3 @@
+# Use Python 3.12 on the control machine.
+ansible-core~=2.19.0
+

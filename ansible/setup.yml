@@ -1,0 +1,59 @@
+---
+- name: Prepare the student programming workspace
+  hosts: workspace
+  become: true
+  gather_facts: false
+  vars:
+    workspace_dir: /home/ubuntu/student-workspace
+
+  pre_tasks:
+    - name: Wait for the new server to accept Ansible connections
+      ansible.builtin.wait_for_connection:
+        delay: 5
+        timeout: 300
+
+    - name: Gather server facts
+      ansible.builtin.setup:
+
+    - name: Confirm this is an Ubuntu server
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['distribution'] == 'Ubuntu'
+        fail_msg: This playbook is designed for an Ubuntu EC2 server.
+
+  tasks:
+    - name: Ensure Python and Git are installed
+      ansible.builtin.apt:
+        name:
+          - python3
+          - git
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+        lock_timeout: 180
+
+    - name: Create the student workspace
+      ansible.builtin.file:
+        path: "{{ workspace_dir }}"
+        state: directory
+        owner: ubuntu
+        group: ubuntu
+        mode: '0755'
+
+    - name: Deploy the practice programs and student instructions
+      ansible.builtin.copy:
+        src: "{{ item }}"
+        dest: "{{ workspace_dir }}/{{ item }}"
+        owner: ubuntu
+        group: ubuntu
+        mode: '0644'
+      loop:
+        - hello.py
+        - calculator.py
+        - even_odd.py
+        - WORKSPACE_GUIDE.md
+
+    - name: Verify the prepared workspace
+      ansible.builtin.import_tasks: tasks/verify.yml
+      become: false
+

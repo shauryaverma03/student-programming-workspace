@@ -1,0 +1,47 @@
+---
+- name: Verify Python and Git are available
+  ansible.builtin.command:
+    argv: "{{ item }}"
+  loop:
+    - [python3, --version]
+    - [git, --version]
+  changed_when: false
+
+- name: Inspect the workspace directory
+  ansible.builtin.stat:
+    path: "{{ workspace_dir }}"
+  register: workspace_details
+
+- name: Verify workspace ownership and permissions
+  ansible.builtin.assert:
+    that:
+      - workspace_details.stat.exists
+      - workspace_details.stat.isdir | default(false)
+      - workspace_details.stat.pw_name | default('') == 'ubuntu'
+      - workspace_details.stat.mode | default('') == '0755'
+
+- name: Run the practice programs with known inputs
+  ansible.builtin.command:
+    argv:
+      - python3
+      - "{{ workspace_dir }}/{{ item.file }}"
+    stdin: "{{ item.input }}"
+  register: program_result
+  changed_when: false
+  failed_when: >-
+    program_result.rc != item.rc or
+    item.expected not in (program_result.stdout ~ program_result.stderr)
+  loop:
+    - {file: hello.py, input: '', rc: 0, expected: 'Hello from my automated workspace!'}
+    - {file: calculator.py, input: "2\n3\n+\n", rc: 0, expected: 'Result: 5'}
+    - {file: calculator.py, input: "2\n0\n/\n", rc: 1, expected: 'Cannot divide by zero.'}
+    - {file: even_odd.py, input: "4\n", rc: 0, expected: '4 is even.'}
+    - {file: even_odd.py, input: "7\n", rc: 0, expected: '7 is odd.'}
+    - {file: even_odd.py, input: "hello\n", rc: 1, expected: 'Enter a valid integer.'}
+  loop_control:
+    label: "{{ item.file }} expecting {{ item.expected }}"
+
+- name: Show the verification result
+  ansible.builtin.debug:
+    msg: "Workspace verified at {{ workspace_dir }}. Connect as ubuntu to start practising."
+
