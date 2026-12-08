@@ -41,7 +41,40 @@
   loop_control:
     label: "{{ item.file }} expecting {{ item.expected }}"
 
+- name: Check the web interface through Nginx
+  ansible.builtin.uri:
+    url: http://127.0.0.1/api/status
+    return_content: true
+  register: lab_health
+  until: lab_health.status | default(0) == 200
+  retries: 10
+  delay: 2
+  changed_when: false
+
+- name: Verify the web runtime reports a ready AWS workspace
+  ansible.builtin.assert:
+    that:
+      - lab_health.json.ready
+      - lab_health.json.environment == 'aws'
+      - lab_health.json.git is not none
+
+- name: Verify Python execution through the web API
+  ansible.builtin.uri:
+    url: http://127.0.0.1/api/run
+    method: POST
+    body_format: json
+    body:
+      exercise: calculator
+      inputs: {first: '2', second: '3', operation: '+'}
+    return_content: true
+  register: lab_web_run
+  failed_when: >-
+    lab_web_run.status != 200 or
+    lab_web_run.json.exit_code | default(-1) != 0 or
+    'Result: 5' not in (lab_web_run.json.stdout | default(''))
+  changed_when: false
+
 - name: Show the verification result
   ansible.builtin.debug:
-    msg: "Workspace verified at {{ workspace_dir }}. Connect as ubuntu to start practising."
+    msg: "Workspace and web interface verified. Open the Terraform workspace_url output from your allowed IP."
 

@@ -1,104 +1,89 @@
-# Classroom demonstration
+# Student Lab classroom presentation
+
+## Project title
+
+Automated Cloud Programming Workspace using Terraform and Ansible.
 
 ## Before class
 
-1. Set up your AWS login, existing public subnet, and EC2 SSH key pair.
-2. Fill in `terraform/terraform.tfvars`; keep the private key outside the project.
-3. Install prerequisites and Ansible as described in the README.
-4. Try the Python exercises locally and keep screenshots as a backup.
-5. Update your allowed SSH `/32` if the classroom uses a different network.
+Run `python3 app/server.py` (or add `--port 8001`) and open the printed URL.
+The local version works without internet or AWS. For a cloud presentation,
+complete the AWS deployment in README.md beforehand and test from the classroom
+network. Keep the allowed IP current. Do not show credentials or private keys.
 
-## Demonstration sequence
+## A five-minute walkthrough
 
-### 1. Explain the idea
+1. **Problem (30 seconds):** Setting up Python, Git, files, and services manually
+   takes time and produces inconsistent student environments.
+2. **Overview (45 seconds):** Show live Python and Git versions, the three
+   exercises, and the Local demo/AWS lab environment label. Explain which mode
+   is actually running; local mode does not demonstrate cloud provisioning.
+3. **Playground (90 seconds):** Open My program. Write a loop that prints the
+   squares of 1 through 5. Run it, edit it, and run again. Add input() and supply
+   a value in Program input. Introduce a syntax error and show the traceback.
+   Download main.py. Show that reloading preserves the browser draft.
+   Explain that Pyodide runs the code inside a browser worker, not on EC2.
+4. **Automation (90 seconds):** Open Deployment guide and enter presentation
+   mode. Show the architecture. Terraform creates EC2 and network rules;
+   Ansible installs packages, deploys the application, configures Nginx, and
+   enables systemd. Show the actual repository files if asked.
+5. **Repeatability (45 seconds):** Show a completed Ansible rerun if you have a
+   deployed server. Explain handlers and idempotence. Show the automated tests.
+   Explain cleanup with terraform destroy. Exit presentation mode with Escape.
 
-“My project automatically prepares a Linux programming workspace. Terraform
-creates an Ubuntu server, and Ansible installs Python and Git and copies practice
-programs. The student can then log in and start programming.”
-
-### 2. Show the infrastructure code
-
-Open `terraform/main.tf`. Point out the existing subnet and key pair lookups,
-security group, Ubuntu image, and EC2 instance. Show the inputs and outputs.
-
-Run from the project root:
+## Commands to show
 
 ```bash
-terraform -chdir=terraform init
+python3 -m unittest discover -s tests -v
 terraform -chdir=terraform validate
 terraform -chdir=terraform plan
-terraform -chdir=terraform apply
-terraform -chdir=terraform output -raw public_ip
-```
-
-Explain that Terraform manages infrastructure; it does not install the exercises.
-Enter the resulting IP in the Ansible inventory and verify the first SSH host key
-as described in the README. AWS startup can take several minutes.
-
-### 3. Show the Ansible playbook
-
-Open `ansible/setup.yml`. Identify packages, directory creation, file copying,
-ownership, and verification. Then run:
-
-```bash
 ansible-playbook -i ansible/inventory.ini ansible/setup.yml
+ansible-playbook -i ansible/inventory.ini ansible/verify.yml
 ```
 
-### 4. Show the result
+Terraform and Ansible cloud commands require configured AWS access, a real
+inventory, and a server. Do not claim these ran based only on local tests.
+Review Terraform plans before apply or destroy; deployment can incur charges.
 
-Connect through SSH using your actual key and IP. On the server:
+## Viva answers
 
-```bash
-python3 --version
-git --version
-cd /home/ubuntu/student-workspace
-ls -l
-python3 hello.py
-python3 calculator.py
-python3 even_odd.py
-```
+**What are the two syllabus technologies?** Terraform and Ansible. Python is
+the application runtime; Nginx serves as the reverse proxy; AWS hosts the server.
 
-Use `2`, `3`, and `+` in the calculator. Use `7` in the even/odd checker.
-Optionally demonstrate division by zero and explain the error message.
+**What does Terraform manage?** One EC2 instance with an encrypted disk, a
+security group, SSH and HTTP ingress rules, and an outbound rule. It reads an
+existing subnet, key pair, and Canonical Ubuntu AMI.
 
-### 5. Demonstrate repeatability
+**What does Ansible manage?** Python/Git/Nginx packages, workspace ownership,
+exercise files, app files, the systemd unit, and the Nginx site configuration.
 
-Exit SSH and rerun the setup playbook on the laptop. Explain that resources
-already in the desired state do not need to change. An expired package cache
-may still refresh.
+**What is a handler?** A task triggered by configuration changes, used here to
+restart the app or validate and reload Nginx after relevant files change.
 
-### 6. Clean up
+**What is idempotence?** Reapplying the same configuration avoids unnecessary
+changes when the managed resources already match the desired state.
 
-Save any work, review the destruction plan, and destroy the project resources:
+**Why Nginx and systemd?** Nginx receives browser requests and proxies them to
+the loopback Python app. Systemd starts the app at boot and restarts it on failure.
 
-```bash
-terraform -chdir=terraform plan -destroy
-terraform -chdir=terraform destroy
-```
+**Can students write their own code?** Yes. They edit any starter or use My
+program, supply input, and run Python in a fresh browser Web Worker. Pyodide
+provides the Python interpreter and virtual filesystem. Student code is never
+sent to the server for host execution. Stop and a 10-second timeout terminate
+runs; output is limited to 64 KB. Large memory allocations can still exhaust
+browser resources, so this is a beginner classroom environment.
 
-Show that the EC2 instance is terminated. The existing subnet and key pair remain.
+**What is stored?** Code/input drafts and run history in this browser's localStorage. No student
+accounts, database, or shared grading system are included.
 
-## Common viva questions
+**Is it microservices?** No. One web application deployed using two DevOps tools.
 
-**What is Terraform doing?** Creating and tracking the cloud infrastructure.
+**Which practical does it match?** Practical 15: Terraform infrastructure
+provisioning followed by Ansible configuration; it also demonstrates inventories,
+playbooks, AWS application deployment, variables, facts, templates, and handlers.
 
-**What is Ansible doing?** Configuring the server's tools, folders, and files.
+**What are the limits?** The class demo uses HTTP and IP-restricted access.
+It has no login or TLS. Local tests do not prove successful AWS deployment.
 
-**Why use both?** They demonstrate the infrastructure and configuration steps
-separately, with a clear handoff through the server IP.
-
-**What is an inventory?** The file telling Ansible which server to connect to
-and which login and SSH key to use.
-
-**What is idempotence?** Reapplying the configuration avoids unnecessary changes
-when the managed resources already match the requested state.
-
-**What is Terraform state?** Terraform's record mapping configuration to managed
-resources. It is needed to plan changes and destroy the correct resources.
-
-**Is it a website or a microservices application?** No. It is one programming
-workspace prepared by two DevOps tools.
-
-**What happens to student files after destruction?** They are removed with the
-server disk unless saved elsewhere first.
-
+**What happens after destroy?** EC2, its disk, and the project's network rules
+are removed. Save student work first. The existing subnet and key pair remain.

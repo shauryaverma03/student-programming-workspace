@@ -1,302 +1,255 @@
-# Automated Student Programming Workspace Setup
+# Student Lab: Automated Cloud Programming Workspace
 
-A simple classroom project using **Terraform and Ansible**.
+A classroom-ready Python programming lab with a web dashboard, deployed using
+**Terraform and Ansible**. Matches INT333 Practical 15: Terraform with Ansible
+for end-to-end automation.
 
-Terraform creates one Ubuntu server on AWS. Ansible installs Python 3 and Git,
-creates a workspace, and copies three practice programs. The student uses SSH
-and a terminal to run the programs. No website or database is needed.
+## What the project does
 
-## What each tool does
+Terraform creates an Ubuntu EC2 server, encrypted 8 GiB disk, and IP-restricted
+SSH and HTTP rules. Ansible installs Python, Git, and Nginx, copies the student
+exercises and web application, and starts the application with systemd.
+Students open the lab in a browser, write their own Python programs, and run them.
+Three editable starter exercises provide a starting point.
 
-| Tool | Responsibility |
-|---|---|
-| Terraform | Creates the EC2 instance, encrypted root disk, and SSH security group; outputs the server IP |
-| Ansible | Installs Python and Git, creates the workspace, copies exercises, and verifies the result |
-| AWS EC2 | Hosts the Ubuntu server |
-| Python | Runs the three practice programs |
+This is one application deployed using two DevOps tools, not two microservices.
 
-```text
-Your laptop
-  +-- Terraform -- AWS API --> Ubuntu EC2 server
-  +-- Ansible ---- SSH ----> Python + Git + practice files
+### The interface
 
-Student -- SSH --> /home/ubuntu/student-workspace
-```
+- **Overview:** live Python/Git versions, exercise availability, environment,
+  exercise cards, architecture overview, and recent runs from this browser.
+- **Python playground:** a code editor with line numbers, indentation, custom
+  programs, editable Hello World/calculator/even-odd starters, input, output,
+  Python tracebacks, Stop, autosaved drafts, and .py file import/download.
+- **Deployment guide:** architecture, deployment commands, viva answers, and
+  presentation mode. Use Escape to exit presentation mode.
 
-## Folder structure
+The application uses Python's standard library and HTML/CSS/JavaScript. It needs
+no frontend build, external runtime CDN, font, database, or pip dependency at runtime.
+The browser Python files are vendored in app/static/vendor/pyodide (~13 MB).
+Student-written Python runs using the self-hosted Pyodide 314.0.8 runtime in a
+fresh Web Worker, with its own virtual filesystem. It does not execute as a host
+Python process or access the host disk. Standard-library console programs are
+supported; additional pip packages, desktop GUIs, and host subprocesses are not.
+Stop terminates the worker; a 10-second execution timeout and 64 KB output limit
+handle runaway programs. Runtime initialization has a separate 60-second timeout.
+These are classroom safeguards, not a guarantee against browser memory exhaustion.
 
-```text
-student-programming-workspace/
-  README.md
-  requirements.txt
-  ansible.cfg
-  terraform/
-    versions.tf
-    variables.tf
-    main.tf
-    outputs.tf
-    terraform.tfvars.example
-    .terraform.lock.hcl
-  ansible/
-    inventory.ini.example
-    setup.yml
-    verify.yml
-    tasks/verify.yml
-    files/
-      hello.py
-      calculator.py
-      even_odd.py
-      WORKSPACE_GUIDE.md
-  tests/test_programs.py
-  docs/
-    CLASS_DEMO.md
-    VALIDATION.md
-    (project documentation and synopsis)
-```
+Drafts (code and input) and recent activity are saved in browser localStorage.
+Each starter has its own draft. Clearing browser data removes them; use Download
+.py for a durable copy. There is no shared database, account, or cross-device sync.
+Program input is supplied before execution, one line per input() call.
+Every run starts fresh; variables and virtual files do not persist between runs.
+The server API still verifies the three trusted CLI examples, but never accepts
+student source for host execution.
 
-## 1. Prepare your laptop and AWS account
+## Run locally first
 
-Use Linux, macOS, or Ubuntu WSL as the control environment. On Windows, run the
-commands inside Ubuntu WSL, not PowerShell.
-
-Install Terraform (1.5 or later), Python 3.12, an SSH client, and the AWS CLI.
-The project uses the AWS provider 6.x and Ansible Core 2.19.x.
-
-For macOS with Homebrew, the prerequisite commands are:
+Use Python 3.10 or later (tested on 3.12 and 3.14):
 
 ```bash
-brew tap hashicorp/tap
-brew install hashicorp/tap/terraform python@3.12 awscli
+cd /Users/shauryaverma/Desktop/student-programming-workspace
+python3 app/server.py
 ```
 
-For other systems, follow the official installation guides listed below.
-On Ubuntu 24.04, Python 3.12 is the system Python; install its venv package if needed.
-
-Open a terminal in this project folder. For the requested Desktop location:
+Open **http://127.0.0.1:8000**. If port 8000 is occupied:
 
 ```bash
-cd "$HOME/Desktop/student-programming-workspace"
+python3 app/server.py --port 8001
+```
+
+Then open http://127.0.0.1:8001. Stop with Ctrl+C. The server binds only to
+loopback by default. The **Local demo** badge distinguishes this from a cloud
+installation. Local execution does not provision or prove AWS deployment.
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+The tests start a temporary loopback HTTP server and check the real API, static
+assets, source views, successful execution, invalid inputs, unknown paths,
+request limits, and origin checks, as well as the original CLI exercises.
+
+## Architecture
+
+```text
+Laptop
+  Terraform -- AWS API --> EC2 Ubuntu 24.04
+  Ansible   -- SSH -----> packages, files, Nginx, systemd service
+
+Student browser -- HTTP :80 --> Nginx --> 127.0.0.1:8000 Python web service
+                                             |
+                                      trusted CLI checks only
+                                      /home/ubuntu/student-workspace
+
+Browser editor --> Web Worker --> self-hosted Pyodide --> output in browser
+```
+
+The app runs as ubuntu rather than root. Nginx is the public-facing reverse
+proxy. The Python port is not exposed by the security group. HTTP and SSH are
+restricted to the same supplied public IPv4 /32. This is an IP-restricted class
+demo using HTTP, without user accounts or TLS; do not enter personal data.
+
+## Repository structure
+
+```text
+app/server.py                  Python HTTP API and curated program runner
+app/static/                    Dashboard, code editor, Python worker, guide
+app/static/vendor/pyodide/      Pinned Python WebAssembly runtime and license
+scripts/vendor_pyodide.py       Re-download the pinned runtime when needed
+terraform/                     AWS infrastructure, variables, outputs
+ansible/setup.yml              Package, file, service, and Nginx configuration
+ansible/templates/             Nginx and systemd configuration templates
+ansible/files/                 Original Python exercises and student guide
+ansible/tasks/verify.yml        CLI and web/API verification
+ansible/verify.yml              Standalone verification playbook
+tests/                         CLI and HTTP integration tests
+docs/CLASS_DEMO.md              Presentation sequence and viva notes
+docs/VALIDATION.md              Actual checks and remaining cloud validation
+```
+
+The pre-existing Word/PDF synopsis files describe the earlier terminal-only
+version. Use this README and CLASS_DEMO.md for the updated web-interface version.
+
+## Deploy to AWS
+
+### 1. Prerequisites
+
+Use macOS, Linux, or Ubuntu WSL as the control environment. Install Terraform
+1.5 or later (<2), AWS CLI, an SSH client, and Python 3.12 for Ansible Core 2.19.
+Create a virtual environment and install the pinned Ansible dependency:
+
+```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-```
-
-Configure the AWS CLI using your account's supported authentication method and
-confirm the intended account with:
-
-```bash
 aws sts get-caller-identity
 ```
 
-For a profile, set `AWS_PROFILE` in this same terminal. Terraform uses the AWS
-credential chain; do not put access keys in Terraform files.
+Set AWS_PROFILE if using a named profile. Never put access keys in Terraform
+files. Have an existing EC2 key pair and public subnet in the same AWS region.
+The subnet needs an internet gateway route and outbound internet access.
+Keep the private key outside the repository. AWS resources can incur charges.
 
-Before continuing, have these items available in the **same AWS region**:
-
-- An EC2 key pair and its private key stored locally, outside the project folder.
-  In EC2 > Key pairs, you can create a key pair and download the private key.
-- An existing public subnet. In VPC > Subnets, choose one with a route to an
-  internet gateway and outbound internet access. A suitable subnet in a default
-  VPC is sufficient if your account has one. This project does not create a VPC,
-  subnet, internet gateway, or key pair.
-- Permission to read the existing subnet, key pair, and Ubuntu AMI and to create,
-  tag, and delete EC2 instances, volumes, and security groups/rules.
-- Your current public IPv4 address, such as the address reported by your network
-  administrator or a public IP lookup. It must be followed by `/32` below.
-
-The server, disk, and public IPv4 address can incur charges. Check your account's
-pricing and remove the project resources when finished; do not assume free usage.
-
-## 2. Configure Terraform
+### 2. Configure and provision
 
 ```bash
 cp terraform/terraform.tfvars.example terraform/terraform.tfvars
 ```
 
-Edit `terraform/terraform.tfvars` and replace the example values:
-
-```hcl
-aws_region       = "us-east-1"
-subnet_id        = "subnet-YOUR_REAL_SUBNET_ID"
-key_pair_name    = "YOUR_EXISTING_EC2_KEY_PAIR_NAME"
-allowed_ssh_cidr = "YOUR_CURRENT_PUBLIC_IPV4/32"
-
-project_name  = "student-programming-workspace"
-instance_type = "t3.micro"
-```
-
-These are placeholders, not working credentials or resource IDs. If you select
-another region, use a subnet and key pair from that region. Only your supplied
-IPv4 address is allowed inbound on SSH port 22. No web ports are opened.
-
-Terraform automatically looks up a Canonical Ubuntu 24.04 x86_64 image. You can
-set `ubuntu_ami_id` to a specific Canonical image in the region. After the first
-deployment, pin the `selected_ami_id` output if you want later plans to reuse
-that image; a new latest image can otherwise cause an instance replacement.
-
-## 3. Create the server
-
-Run from the project root:
+Replace the placeholders with your real region, subnet ID, key pair name, and
+current public IPv4 followed by /32. The allowed_ssh_cidr input controls both
+SSH (22) and the web interface (80); update it if your classroom network changes.
 
 ```bash
 terraform -chdir=terraform init
-terraform -chdir=terraform fmt -check
+terraform -chdir=terraform fmt -check -recursive
 terraform -chdir=terraform validate
 terraform -chdir=terraform plan
 terraform -chdir=terraform apply
 terraform -chdir=terraform output
 ```
 
-Review the plan, then enter `yes` when Terraform asks to apply. The plan should
-create one instance, one security group, and two security group rules. The
-encrypted 8 GiB root volume is part of the instance configuration. Existing
-network resources and the existing key pair are read, not managed or destroyed.
+Review the plan before applying. A new deployment manages one instance, one
+security group, and three security group rules. The encrypted disk is part of
+the instance. The existing subnet and key pair are read, not managed.
 
-Copy the `public_ip` value. AWS creation may take a few minutes. No Ansible tasks
-run automatically during `terraform apply`.
+Terraform selects the latest matching Canonical Ubuntu 24.04 x86 image. Pin
+ubuntu_ami_id to the selected_ami_id output to avoid image changes on later runs.
+Terraform does not automatically run Ansible.
 
-## 4. Verify the SSH connection
+### 3. Verify SSH and configure inventory
 
-Replace the uppercase placeholders, using the matching private key:
+Compare the SSH host key fingerprint with the EC2 console system log before
+accepting the host key. Keep host key checking enabled.
 
 ```bash
-chmod 600 /ABSOLUTE/PATH/your-key.pem
-ssh -i /ABSOLUTE/PATH/your-key.pem ubuntu@PUBLIC_IP
+chmod 600 /absolute/path/to/your-key.pem
+ssh -i /absolute/path/to/your-key.pem ubuntu@YOUR_SERVER_IP
 ```
 
-Verify the new server host key before accepting it. The EC2 console system log
-includes the SSH host key fingerprints for comparison. Leave host key checking
-enabled. Once connected, type `exit` to return to the laptop.
-
-## 5. Configure and run Ansible
+Exit SSH, then create the actual inventory:
 
 ```bash
 cp ansible/inventory.ini.example ansible/inventory.ini
 ```
 
-Edit the new inventory with the server's actual IP and an absolute private key path:
+Replace the example IP and private key path. Quote paths containing spaces.
 
-```ini
-[workspace]
-lab ansible_host=YOUR_SERVER_IP ansible_user=ubuntu
+### 4. Install the application
 
-[workspace:vars]
-ansible_ssh_private_key_file=/absolute/path/to/your-key.pem
-ansible_python_interpreter=/usr/bin/python3
-```
-
-If the path contains spaces, put quotes around its value. Run from the project
-root, with the virtual environment active:
+From the repository root, with the Ansible virtual environment active:
 
 ```bash
 ansible-playbook -i ansible/inventory.ini ansible/setup.yml --syntax-check
 ansible -i ansible/inventory.ini workspace -m ansible.builtin.ping
 ansible-playbook -i ansible/inventory.ini ansible/setup.yml
+terraform -chdir=terraform output -raw workspace_url
 ```
 
-The playbook waits for SSH readiness, checks for Ubuntu, installs Python and Git,
-creates the directory, copies the examples, and verifies the tools and programs.
-It reports a failure if the verification result differs from the expected result.
-Ubuntu EC2 images normally allow the ubuntu user to use sudo without a password.
+Open the printed URL from your allowed public IP. The badge says **AWS lab**
+when Ansible has deployed the service with the AWS environment setting. It is
+configuration metadata, not independent AWS account or resource verification.
 
-The workspace is `/home/ubuntu/student-workspace`. It is owned by ubuntu; the
-directory mode is 0755 and file modes are 0644.
+Ansible installs python3, git, and nginx; creates the student workspace; copies
+the exercises and app; configures student-lab.service and Nginx; and verifies
+both CLI behavior and web execution. Handlers restart/reload services only when
+managed files change. No inventory credentials are included in the app.
 
-## 6. Use the programming workspace
-
-Connect again through SSH and run:
-
-```bash
-python3 --version
-git --version
-cd /home/ubuntu/student-workspace
-ls -l
-python3 hello.py
-python3 calculator.py
-python3 even_odd.py
-```
-
-- Hello World prints `Hello from my automated workspace!`.
-- The calculator asks for the first number, the second number, and an operation.
-  Enter `2`, `3`, and `+` to get `Result: 5`. It supports `+`, `-`, `*`, and `/`.
-- The even/odd checker reports `4 is even.` or `7 is odd.` for those inputs.
-- Invalid input prints an error and exits with status 1; valid runs exit with 0.
-
-For student edits, copy an example to a new filename. Ansible restores managed
-files when rerun. It does not remove other files students create in the directory.
-
-## 7. Verify or repeat the setup
-
-Exit SSH before running these commands on your laptop:
+### 5. Verify repeatability
 
 ```bash
-# Read-only checks of the installed tools and practice programs:
 ansible-playbook -i ansible/inventory.ini ansible/verify.yml
-
-# Reapply the desired configuration:
 ansible-playbook -i ansible/inventory.ini ansible/setup.yml
 ```
 
-The second setup run should avoid unnecessary changes. Package cache refreshes
-or student edits to managed files can legitimately cause changes.
+The repeat run should avoid unnecessary changes. Package cache expiration or
+edits to managed files can legitimately cause changes. Student-created files
+are preserved; managed exercise files are restored.
 
-You can try the exercises locally without AWS:
+### 6. Troubleshoot
 
-```bash
-python3 ansible/files/calculator.py
-python3 -m unittest discover -s tests -v
-```
+| Symptom | Check |
+|---|---|
+| Local address already in use | Start with --port 8001 |
+| Cannot open the EC2 page | Allowed IP /32, security group port 80, subnet route, instance status |
+| SSH times out | Allowed IP, subnet routing, network ACLs, EC2 status |
+| SSH permission denied | ubuntu user, matching private key, chmod 600 |
+| Bad gateway | sudo systemctl status student-lab; sudo journalctl -u student-lab -n 50 |
+| Nginx default page | sudo nginx -t; check sites-enabled/student-lab; rerun Ansible |
+| Missing exercise files | Rerun Ansible setup; inspect /home/ubuntu/student-workspace |
+| Ansible missing | Activate .venv and install requirements.txt with Python 3.12 |
+| AWS lookup fails | Credentials, region, subnet, and key pair must agree |
 
-Local tests do not verify AWS provisioning or remote package installation. See
-`docs/VALIDATION.md` for the checks actually performed before delivery.
+### 7. Clean up
 
-## 8. Remove the cloud resources
-
-Download any student work you want to keep, then run on your laptop:
+Download any student work first. Destruction deletes the server and disk.
 
 ```bash
 terraform -chdir=terraform plan -destroy
 terraform -chdir=terraform destroy
 ```
 
-Review the resources and enter `yes` to delete them. This removes the server,
-its root disk, security group, and rules. The workspace is deleted with the disk.
-It does not remove the existing subnet or key pair. Check the EC2 console to
-confirm cleanup. Keep the Terraform state until destruction has completed.
+Review before confirming. The existing subnet and key pair remain. Keep state
+until destruction completes and verify cleanup in EC2. Do not commit private
+keys, actual inventory, tfvars, credentials, or state.
 
-Do not commit private keys, credentials, actual inventory, `.tfvars`, or state to
-Git. The included `.gitignore` excludes them. The provider lock file should be
-committed.
+## Classroom pitch
 
-## Troubleshooting
+> My project automates a browser-based student programming workspace on AWS.
+> Terraform provisions the infrastructure, Ansible configures and deploys the
+> application, and students write and run their own Python in a browser.
 
-| Problem | Check |
-|---|---|
-| Terraform has no AWS credentials | Activate the correct AWS login/profile and run `aws sts get-caller-identity` |
-| Subnet or key pair not found | Ensure the names/IDs and region agree |
-| No matching Ubuntu AMI | Confirm the region has the Canonical Ubuntu 24.04 x86 image, or supply its AMI ID |
-| SSH times out | Check instance status, public IP, subnet internet route, network ACLs, and your current public IP `/32` |
-| Permission denied (publickey) | Use ubuntu, the matching private key, and file permission 600 |
-| SSH host key changed | Verify the new EC2 fingerprint; after replacing a server, remove only the obsolete known-host entry using `ssh-keygen -R PUBLIC_IP`, then reconnect |
-| apt is busy | Initial Ubuntu startup may be using apt; the playbook waits for the lock, and can be rerun if startup takes longer |
-| Ansible not found | Activate `.venv` and install `requirements.txt` |
-| Student example changed after setup | The examples are managed files; practise in separate copies |
+See docs/CLASS_DEMO.md for the walkthrough and docs/VALIDATION.md for verification
+limits. No AWS resources were created while building the local interface.
 
-## Explain it in class
+## Browser runtime maintenance
 
-> Terraform creates the computer. Ansible makes it ready for programming.
-> My project prepares a Python workspace automatically, verifies it, and removes
-> the cloud resources after use.
+The runtime is included so a classroom demo needs no internet after checkout.
+To restore the pinned files, run `python3 scripts/vendor_pyodide.py` with internet
+access. The script downloads from the CDN documented by the Pyodide project,
+saves the upstream license, version, and SHA-256 download record. The record
+detects later local changes; it is not an independent publisher signature.
+Ansible copies these files along with the rest of app/static.
 
-See `docs/CLASS_DEMO.md` for the presentation sequence. The project documentation
-and synopsis in `docs/` describe the same one-server design.
-
-## Official references
-
-- [Install Terraform](https://developer.hashicorp.com/terraform/install)
-- [Terraform CLI](https://developer.hashicorp.com/terraform/cli/commands)
-- [Ansible installation](https://docs.ansible.com/projects/ansible/latest/installation_guide/intro_installation.html)
-- [Ansible playbooks](https://docs.ansible.com/projects/ansible/latest/playbook_guide/playbooks_intro.html)
-- [AWS CLI authentication](https://docs.aws.amazon.com/cli/latest/userguide/cli-chap-authentication.html)
-- [EC2 key pairs](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-key-pairs.html)
-
+Official reference: https://pyodide.org/en/stable/usage/webworker.html

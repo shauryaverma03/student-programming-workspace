@@ -1,0 +1,22 @@
+[Unit]
+Description=Student Lab Python web interface
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory={{ lab_app_dir }}
+ExecStart=/usr/bin/python3 {{ lab_app_dir }}/server.py --host 127.0.0.1 --port 8000 --workspace {{ workspace_dir }} --environment aws
+Restart=on-failure
+RestartSec=3
+Environment=PYTHONDONTWRITEBYTECODE=1
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadOnlyPaths={{ workspace_dir }}
+UMask=0022
+
+[Install]
+WantedBy=multi-user.target

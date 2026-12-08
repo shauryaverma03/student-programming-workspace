@@ -1,55 +1,69 @@
-# Validation record
+# Validation record: editable Student Lab
 
-Checked on 19 November 2026 before packaging the project.
+Checked on 7 December 2026. Students can now write their own Python, edit the
+three starters, provide stdin, and run code in a self-hosted Pyodide Web Worker.
+No student source is submitted to the server for host execution.
 
 ## Completed checks
 
-| Check | Result |
-|---|---|
-| `terraform init -backend=false -input=false` | Passed; installed the signed HashiCorp AWS provider and generated the lock file |
-| `terraform fmt -check -recursive` | Passed |
-| `terraform validate` | Passed with the installed AWS provider schema |
-| Ansible setup playbook syntax check | Passed with the example inventory |
-| Ansible verification playbook syntax check | Passed with the example inventory |
-| Ansible inventory parsing | Passed; workspace group contains lab |
-| Local Python exercise tests | Passed: 5 test methods covering 18 command-line input scenarios |
+- 12 Python CLI/HTTP test methods passed on Python 3.14.8. The previous 11-test
+  baseline also passed on Python 3.12.16 before the editor change.
+- Runtime delivery tests passed for the module loader, JavaScript bootstrap,
+  WebAssembly binary, standard-library zip, and JSON lockfile. MIME types and
+  the WebAssembly magic bytes were checked. Unknown runtime paths return 404.
+- JavaScript syntax checks passed for app.js and python-worker.js.
+- Browser: custom input-driven squares program returned [1, 4, 9, 16, 25].
+- Browser: malformed code displayed a SyntaxError traceback referencing main.py.
+- Browser: an infinite loop was terminated automatically after 10 seconds.
+- Browser: Stop terminated a run; code and input survived a page reload.
+- Export/import controls are implemented. Automated browser download capture
+  stalled, so actual .py download and import were not verified in this session.
+- The original trusted-program API tests, payload limits, path restrictions,
+  and origin checks still passed. That API does not accept edited code.
+- Terraform validation and both Ansible syntax checks passed for the preceding
+  interface deployment. This editor update changes app/static, which the same
+  Ansible copy task deploys; it does not change the Terraform resources.
 
-The Python checks cover the welcome output, all four arithmetic operations,
-division by zero, invalid numbers, invalid operations, non-finite inputs,
-overflow, incomplete input, positive and negative integers, zero, and invalid
-integer input. They passed on Python 3.12.14 and Python 3.14.8.
+The pinned Pyodide 314.0.8 runtime is included under app/static/vendor/pyodide.
+The download script records SHA-256 values; those detect subsequent local
+changes, not independent publisher authenticity. The upstream license is included.
+No runtime CDN connection or npm install is needed to run the checked-out app.
 
-Validation tools used: Terraform 1.16.4, HashiCorp AWS provider 6.73.0,
-Ansible Core 2.19.15, and Python 3.12.14 on macOS ARM64. The Terraform lock file
-records the provider selection and checksums. Provider binaries and the temporary
-Ansible validation environment are not included in the delivered project.
+## Execution and storage limits
 
-## Deployment status
+Each run has a fresh worker and virtual filesystem. Stop and a 10-second timer
+terminate the worker. Python startup has a separate 60-second limit. Captured
+output is limited to 64 KB per stream. Large allocations can still exhaust the
+browser's memory; this is a classroom environment, not a resource-hardened service.
+Python standard-library console programs are supported. Extra pip packages,
+desktop windows, and host subprocess execution are not provided.
 
-No AWS resources have been created. No AWS plan, apply, or destroy command has
-been executed for this project. Remote SSH access, Ubuntu package installation,
-remote verification, repeat-run behaviour, and resource cleanup still require
-testing with your AWS account and configuration.
+Drafts and inputs are stored in browser localStorage, independently for each
+starter and My program. There is no shared database, account, grading, or cross-
+device sync. Download .py to preserve code outside browser storage.
 
-Before deployment, fill in the actual region, public subnet ID, EC2 key pair
-name, allowed SSH IP, server IP in inventory, and private key path. Follow the
-README in order. Syntax and local tests do not prove that the cloud deployment
-will succeed with a particular account or network.
+## Cloud verification limits
 
-## Repeat the local checks
+No AWS resources were provisioned and no remote Ansible deployment was executed.
+The AWS environment label is launch configuration, not independent AWS evidence.
+Actual provisioning, SSH, Nginx, systemd, remote assets, and rerun idempotence
+still require deployment using the real account and inventory in README.md.
+The EC2 class demo uses IP-restricted HTTP access rather than public accounts.
+The older Word/PDF synopsis artifacts describe the original terminal-only lab.
 
-Run from the project root after installing the prerequisites and Ansible:
+## Repeat checks
 
 ```bash
 python3 -m unittest discover -s tests -v
-terraform -chdir=terraform init -backend=false -input=false
+node --check app/static/app.js
+node --check app/static/python-worker.js
 terraform -chdir=terraform fmt -check -recursive
 terraform -chdir=terraform validate
+source .venv/bin/activate
 ansible-playbook -i ansible/inventory.ini.example ansible/setup.yml --syntax-check
 ansible-playbook -i ansible/inventory.ini.example ansible/verify.yml --syntax-check
-ansible-inventory -i ansible/inventory.ini.example --graph
 ```
 
-The example IP is reserved for documentation. Do not use the example inventory
-for real remote execution. These syntax checks do not connect to that IP.
-
+Use the example inventory only for syntax checking. For a UI smoke test, write
+an input-driven program, verify its result, try a syntax error and an infinite
+loop, reload to verify draft persistence, and download main.py.

@@ -3,6 +3,7 @@
 *.pem
 *.key
 .venv/
+.local/
 ansible/inventory.ini
 terraform/*.tfvars
 terraform/*.tfvars.json

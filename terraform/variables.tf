@@ -36,7 +36,7 @@ variable "key_pair_name" {
 }
 
 variable "allowed_ssh_cidr" {
-  description = "Your current public IPv4 address followed by /32. Only this address can use SSH."
+  description = "Your current public IPv4 address followed by /32. Only this address can use SSH and the classroom web interface."
   type        = string
 
   validation {

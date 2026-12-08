@@ -5,6 +5,7 @@
   gather_facts: false
   vars:
     workspace_dir: /home/ubuntu/student-workspace
+    lab_app_dir: /opt/student-lab
 
   pre_tasks:
     - name: Wait for the new server to accept Ansible connections
@@ -22,11 +23,12 @@
         fail_msg: This playbook is designed for an Ubuntu EC2 server.
 
   tasks:
-    - name: Ensure Python and Git are installed
+    - name: Ensure Python, Git, and Nginx are installed
       ansible.builtin.apt:
         name:
           - python3
           - git
+          - nginx
         state: present
         update_cache: true
         cache_valid_time: 3600
@@ -53,7 +55,101 @@
         - even_odd.py
         - WORKSPACE_GUIDE.md
 
+    - name: Create the web application directory
+      ansible.builtin.file:
+        path: "{{ lab_app_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+      tags: [web]
+
+    - name: Deploy the web application
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../app/{{ item }}"
+        dest: "{{ lab_app_dir }}/"
+        owner: root
+        group: root
+        mode: '0644'
+        directory_mode: '0755'
+      loop:
+        - server.py
+        - static
+      notify: Restart student lab
+      tags: [web]
+
+    - name: Install the student lab systemd service
+      ansible.builtin.template:
+        src: student-lab.service.j2
+        dest: /etc/systemd/system/student-lab.service
+        owner: root
+        group: root
+        mode: '0644'
+      register: lab_service_unit
+      notify: Restart student lab
+      tags: [web]
+
+    - name: Start the student lab service at boot
+      ansible.builtin.systemd_service:
+        name: student-lab
+        state: started
+        enabled: true
+        daemon_reload: "{{ lab_service_unit.changed }}"
+      tags: [web]
+
+    - name: Configure Nginx for the classroom interface
+      ansible.builtin.template:
+        src: student-lab.nginx.j2
+        dest: /etc/nginx/sites-available/student-lab
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Reload nginx
+      tags: [web]
+
+    - name: Enable the classroom interface
+      ansible.builtin.file:
+        src: /etc/nginx/sites-available/student-lab
+        dest: /etc/nginx/sites-enabled/student-lab
+        state: link
+      notify: Reload nginx
+      tags: [web]
+
+    - name: Disable the default Nginx site
+      ansible.builtin.file:
+        path: /etc/nginx/sites-enabled/default
+        state: absent
+      notify: Reload nginx
+      tags: [web]
+
+    - name: Ensure Nginx starts at boot
+      ansible.builtin.systemd_service:
+        name: nginx
+        state: started
+        enabled: true
+      tags: [web]
+
+    - name: Apply configuration changes before verification
+      ansible.builtin.meta: flush_handlers
+
     - name: Verify the prepared workspace
       ansible.builtin.import_tasks: tasks/verify.yml
       become: false
+
+  handlers:
+    - name: Restart student lab
+      ansible.builtin.systemd_service:
+        name: student-lab
+        state: restarted
+
+    - name: Validate Nginx configuration
+      ansible.builtin.command: nginx -t
+      changed_when: false
+      listen: Reload nginx
+
+    - name: Reload Nginx with the validated configuration
+      ansible.builtin.systemd_service:
+        name: nginx
+        state: reloaded
+      listen: Reload nginx
 

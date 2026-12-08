@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A student programming lab provisioned with Terraform, configured with Ansible, and ready for Python.">
+  <title>Student Lab · Your cloud classroom</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a href="#overview" class="brand"><span class="brand-symbol">&lt;/&gt;</span><span>student<span class="brand-light">lab</span><small>THE CLOUD CLASSROOM</small></span></a>
+    <div class="nav-label">WORKSPACE</div>
+    <nav aria-label="Main navigation">
+      <a href="#overview" data-nav="overview" class="nav-link active"><span class="nav-icon">◫</span>Overview</a>
+      <a href="#playground" data-nav="playground" class="nav-link"><span class="nav-icon">&gt;_</span>Python playground</a>
+      <a href="#deployment" data-nav="deployment" class="nav-link"><span class="nav-icon">◇</span>Deployment guide</a>
+    </nav>
+    <div class="sidebar-note"><span class="note-symbol">✳</span><h3>Less setup.<br>More discovery.</h3><p>Infrastructure as code,<br>made for the classroom.</p><a href="#deployment">Explore the project</a></div>
+    <div class="sidebar-bottom"><div class="avatar">SL</div><div><strong>Student workspace</strong><small>INT333 · DevOps project</small></div></div>
+  </aside>
+
+  <div class="main-shell">
+    <header class="topbar"><div class="breadcrumb">Workspace <span>/</span> <strong id="breadcrumb-page">Overview</strong></div><div class="topbar-right"><span id="environment-badge" class="badge">Connecting…</span><span class="course-label">INT333</span><div class="top-avatar">S</div></div></header>
+    <main id="main-content">
+      <div id="connection-error" class="connection-error" role="alert" hidden>Could not connect to the lab server. <button id="retry-connection" type="button">Try again</button></div>
+
+      <section id="view-overview" class="view" aria-labelledby="overview-title">
+        <div class="page-heading"><div><div class="eyebrow">YOUR NEXT LINE STARTS HERE</div><h1 id="overview-title">A little code. A lot of possibility.</h1><p>Your programming workspace, without the setup.</p></div><button class="button button-white" id="refresh-status" type="button"><span>⟳</span> Refresh status</button></div>
+        <div class="hero">
+          <div class="hero-copy"><span class="hero-label"><span class="small-square"></span> BUILT TO LEARN. READY TO RUN.</span><h2>From infrastructure<br>to your first <span>hello.</span></h2><p>Write your code. Run your ideas. Explore what happens when cloud automation meets curiosity.</p><a class="button button-dark" href="#playground">Open playground</a><div class="hero-stack"><span>Terraform</span><span class="stack-plus">+</span><span>Ansible</span><span class="stack-plus">+</span><span>Python</span></div></div>
+          <div class="hero-art" aria-label="Example terminal showing the Hello World program"><span class="float-tag float-top">AUTOMATE THE ORDINARY.</span><div class="terminal-art"><div class="terminal-bar"><div><i></i><i></i><i></i></div><span>student@workspace: ~</span></div><div class="terminal-content"><div class="terminal-comment"># Your next big idea starts small</div><p><span class="prompt">$</span> python3 hello.py</p><p class="terminal-hello">Hello from my<br>automated workspace!</p><p><span class="prompt">$</span> <span class="cursor"></span></p></div><span class="terminal-caption">EXAMPLE OUTPUT · RUN IT IN THE PLAYGROUND</span></div><span class="float-tag float-bottom"><span>✦</span> A WORKSPACE THAT WORKS FOR YOU.</span><div class="orb orb-one"></div><div class="orb orb-two"></div></div>
+        </div>
+
+        <div class="metrics-grid">
+          <article class="metric"><div class="metric-icon lavender">&gt;_</div><div><span>Server Python</span><strong id="python-status">Checking…</strong><small>Runs on the lab server</small></div></article>
+          <article class="metric"><div class="metric-icon peach">◇</div><div><span>Version control</span><strong id="git-status">Checking…</strong><small>Git for your next idea</small></div></article>
+          <article class="metric"><div class="metric-icon mint">{ }</div><div><span>Practice exercises</span><strong id="exercise-status">Checking…</strong><small>Small steps, real programs</small></div></article>
+          <article class="metric"><div class="metric-icon blue">▱</div><div><span>Environment</span><strong id="mode-status">Checking…</strong><small id="mode-detail">Reading server status</small></div></article>
+        </div>
+
+        <div class="section-heading"><div><h2>Make something happen</h2><p>Start with an example, then change the code and make it yours.</p></div><a class="text-link" href="#playground">View playground</a></div>
+        <div class="exercise-grid">
+          <a href="#playground/hello" class="exercise-card"><div class="exercise-top"><span class="exercise-icon lavender">&gt;_</span><span class="level">GET STARTED</span></div><h3>Hello, world</h3><p>Every great program starts with a hello. Run your first Python script.</p><div class="exercise-footer"><code>hello.py</code><span>Open exercise</span></div></a>
+          <a href="#playground/calculator" class="exercise-card"><div class="exercise-top"><span class="exercise-icon peach">±</span><span class="level">TRY SOME LOGIC</span></div><h3>A little number magic</h3><p>Add, subtract, multiply, or divide. Your inputs, Python’s answer.</p><div class="exercise-footer"><code>calculator.py</code><span>Open exercise</span></div></a>
+          <a href="#playground/even-odd" class="exercise-card"><div class="exercise-top"><span class="exercise-icon mint">% 2</span><span class="level">FIND THE PATTERN</span></div><h3>Even or odd?</h3><p>One integer, two possibilities. Discover the power of a remainder.</p><div class="exercise-footer"><code>even_odd.py</code><span>Open exercise</span></div></a>
+        </div>
+
+        <div class="bottom-grid"><article class="panel workflow-panel"><div class="panel-title"><h2>Two tools. One ready workspace.</h2><span class="soft-label">THE PROJECT</span></div><p class="muted">A simple handoff from cloud infrastructure to classroom.</p><div class="workflow"><div><span class="workflow-logo terraform">T</span><strong>Provision</strong><small>Terraform creates<br>the AWS server</small></div><span class="workflow-line"></span><div><span class="workflow-logo ansible">A</span><strong>Configure</strong><small>Ansible deploys<br>the coding lab</small></div><span class="workflow-line"></span><div><span class="workflow-logo python">Py</span><strong>Explore</strong><small>Run Python in<br>your browser</small></div></div><a href="#deployment" class="workflow-link">See how the pieces fit together</a></article><article class="panel activity-panel"><div class="panel-title"><h2>Your latest discoveries</h2><span class="soft-label">THIS BROWSER</span></div><div id="activity-list" class="activity-list"><div class="empty-activity"><span>✧</span><h3>A fresh page.</h3><p>Run an exercise and your activity will appear here.</p></div></div></article></div>
+      </section>
+
+      <section id="view-playground" class="view" aria-labelledby="playground-title" hidden>
+        <div class="page-heading"><div><div class="eyebrow">SMALL EXPERIMENTS. REAL PYTHON.</div><h1 id="playground-title">Meet your playground.</h1><p>Write Python, experiment with ideas, and see your results.</p></div><span class="badge badge-purple">Python · Runs in your browser</span></div>
+        <div class="playground-layout"><aside class="exercise-picker" aria-label="Exercises"><button data-exercise="custom" class="picker-item" type="button"><span class="exercise-icon blue">{ }</span><span><strong>My program</strong><small>A blank canvas for your ideas</small></span></button><button data-exercise="hello" class="picker-item active" type="button"><span class="exercise-icon lavender">&gt;_</span><span><strong>Hello, world</strong><small>Output &amp; your first program</small></span></button><button data-exercise="calculator" class="picker-item" type="button"><span class="exercise-icon peach">±</span><span><strong>Calculator</strong><small>Inputs &amp; arithmetic</small></span></button><button data-exercise="even-odd" class="picker-item" type="button"><span class="exercise-icon mint">% 2</span><span><strong>Even or odd</strong><small>Conditions &amp; remainders</small></span></button><div class="practice-note"><span>✳</span><h3>Curiosity is the point.</h3><p>Try a negative number. Divide by zero. See how the program responds.</p><p>Edit any starter or write a new program. Your drafts stay in this browser. Download a copy to keep your work.</p></div></aside>
+          <div class="playground-main">
+            <div class="panel editor-panel">
+              <div class="panel-title"><div><h2 id="exercise-title">My program</h2><p id="exercise-description" class="muted">Your ideas, in Python.</p></div><code id="exercise-filename">main.py</code></div>
+              <div class="editor-actions"><span id="draft-status" role="status">Saved on this device</span><div><button id="reset-code" type="button">Restore starter</button><button id="undo-reset" type="button" hidden>Undo restore</button><button id="import-code" type="button">Open .py file</button><button id="download-code" type="button">Download .py</button><input id="import-file" type="file" accept=".py,text/x-python,text/plain" hidden></div></div>
+              <label for="code-editor" class="sr-only">Python code</label>
+              <div class="code-editor-shell"><pre id="line-numbers" aria-hidden="true">1</pre><textarea id="code-editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-describedby="editor-help" maxlength="100000" wrap="off"></textarea></div>
+              <div class="editor-status"><span>Python · main.py</span><span id="editor-help">Tab to indent · Ctrl/⌘ + Enter to run · Escape then Tab to leave editor</span></div>
+              <label for="program-input" class="field-label input-title">Program input <span>One line for each input() call</span></label>
+              <textarea id="program-input" rows="3" placeholder="If your code asks for a name, enter it here before running." maxlength="10000" spellcheck="false"></textarea>
+              <div class="run-toolbar"><button id="run-button" class="button button-purple" type="button"><span>▷</span> Run code</button><button id="stop-code" class="button button-white" type="button" disabled>Stop</button><span id="runtime-status" class="input-hint">Python loads on your first run</span></div>
+            </div>
+            <div class="console"><div class="console-header"><span><span class="console-dot"></span> Terminal output</span><div><span id="run-state">Ready when you are</span><button id="clear-output" type="button">Clear</button></div></div><pre id="terminal-output" role="log" aria-live="polite">Write some Python and press “Run code”.</pre><div class="console-footer"><span id="execution-meta">No program has run yet.</span><span>Fresh runtime per run · 10-second execution limit</span></div></div>
+          </div></div>
+      </section>
+
+      <section id="view-deployment" class="view" aria-labelledby="deployment-title" hidden>
+        <div class="page-heading"><div><div class="eyebrow">THE AUTOMATION BEHIND THE INTERFACE</div><h1 id="deployment-title">Built once. Set up consistently.</h1><p>Your classroom guide to Terraform, Ansible, and the cloud.</p></div><button class="button button-white" id="presentation-toggle" type="button">Enter presentation mode</button></div>
+        <div class="deployment-banner"><span class="exercise-icon lavender">◇</span><div><h2>A student lab, automatically prepared.</h2><p>“Terraform creates the computer. Ansible makes it ready. The student opens a browser and starts learning.”</p></div></div>
+        <div class="architecture panel"><div class="panel-title"><h2>From your laptop to the classroom</h2><span class="soft-label">ONE APPLICATION · TWO DEVOPS TOOLS</span></div><div class="architecture-flow"><div><span class="architecture-icon">⌨</span><h3>Your laptop</h3><p>Terraform CLI<br>Ansible playbooks</p></div><span class="architecture-connector">provisions &amp; configures</span><div><span class="architecture-icon">☁</span><h3>AWS EC2 · Ubuntu</h3><p>Nginx → Python web service<br>Python + Git + exercise files</p></div><span class="architecture-connector">serves over HTTP</span><div><span class="architecture-icon">▣</span><h3>Student browser</h3><p>Code editor &amp; playground<br>Python browser runtime</p></div></div></div>
+        <div class="guide-grid"><article class="panel guide-card"><span class="step-label">PREVIEW LOCALLY</span><h2>Start with the experience</h2><p>Python 3.10 or later is enough for the interface. No pip packages or AWS account are needed for a local demo.</p><div class="command-block"><code>python3 app/server.py</code><button class="copy-button" data-copy="python3 app/server.py" type="button">Copy</button></div><p>Open <a href="http://127.0.0.1:8000">http://127.0.0.1:8000</a>. This runs the app locally; it does not provision AWS.</p></article>
+          <article class="panel guide-card"><span class="step-label">PROVISION WITH TERRAFORM</span><h2>Create the infrastructure</h2><p>Configure your AWS credentials, existing subnet, key pair, and allowed classroom IP in the local Terraform variables file.</p><div class="command-block"><code>terraform -chdir=terraform init
+terraform -chdir=terraform plan
+terraform -chdir=terraform apply</code><button class="copy-button" data-copy="terraform -chdir=terraform init&#10;terraform -chdir=terraform plan&#10;terraform -chdir=terraform apply" type="button">Copy</button></div><p>Review the plan before applying. EC2, storage, and public IPv4 can incur AWS charges.</p></article>
+          <article class="panel guide-card"><span class="step-label">CONFIGURE WITH ANSIBLE</span><h2>Make the server classroom-ready</h2><p>Use the Terraform public IP in your Ansible inventory. Verify the SSH host fingerprint, then run the setup playbook.</p><div class="command-block"><code>ansible-playbook -i ansible/inventory.ini ansible/setup.yml</code><button class="copy-button" data-copy="ansible-playbook -i ansible/inventory.ini ansible/setup.yml" type="button">Copy</button></div><p>Ansible deploys this interface, installs Nginx, and starts a managed Python service. Open the Terraform <code>workspace_url</code> output.</p></article>
+          <article class="panel guide-card"><span class="step-label">VERIFY &amp; EXPLAIN</span><h2>Show that automation works</h2><p>Run the exercises, show a divide-by-zero error, and reapply Ansible to demonstrate repeatable configuration.</p><div class="command-block"><code>ansible-playbook -i ansible/inventory.ini ansible/verify.yml
+python3 -m unittest discover -s tests -v</code><button class="copy-button" data-copy="ansible-playbook -i ansible/inventory.ini ansible/verify.yml&#10;python3 -m unittest discover -s tests -v" type="button">Copy</button></div><p>Save student work before cleanup. Use <code>terraform -chdir=terraform destroy</code> to remove the managed cloud resources.</p></article></div>
+        <div class="panel viva-panel"><h2>A few questions worth knowing.</h2><details><summary>Why use Terraform and Ansible together?</summary><p>Terraform creates and tracks infrastructure. Ansible configures the operating system, packages, files, and services on that infrastructure. This demonstrates syllabus Practical 15: Terraform with Ansible for end-to-end automation.</p></details><details><summary>Is this a microservices project?</summary><p>This is one student lab application deployed using two DevOps technologies. The web interface and Python API run as one application behind Nginx.</p></details><details><summary>What does idempotence mean here?</summary><p>Running the Ansible setup again keeps resources in their desired state. Unchanged files do not need copying or service restarts. Edited managed files are restored; unrelated student files are preserved.</p></details><details><summary>Does the local preview prove AWS deployment?</summary><p>No. The local preview validates the interface and browser Python editor. Cloud provisioning, SSH connectivity, package installation, and service deployment must be verified separately with your AWS account.</p></details></div>
+      </section>
+      <footer class="page-footer"><span><strong>studentlab</strong> <span class="footer-dot">·</span> A workspace for what’s next.</span><span>Provision with Terraform. Configure with Ansible. Create with Python.</span></footer>
+    </main>
+  </div>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>
